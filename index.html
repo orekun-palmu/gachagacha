@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>俺くんガチャツールβ版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #14152A;
+    --bg-panel: #1D1F3D;
+    --bg-panel-2: #262850;
+    --bg-panel-3: #2E3162;
+    --accent-pink: #FF5C8A;
+    --accent-yellow: #FFCB3D;
+    --accent-cyan: #43D9C8;
+    --accent-purple: #9B7BFF;
+    --text-main: #F4F2FF;
+    --text-dim: #9491B8;
+    --border: rgba(255,255,255,0.09);
+    --radius: 18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(155,123,255,0.18), transparent 45%),
+      radial-gradient(circle at 85% 10%, rgba(67,217,200,0.14), transparent 40%),
+      var(--bg);
+    color:var(--text-main);
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+  .display{font-family:'Yusei Magic', 'Zen Kaku Gothic New', sans-serif;}
+  ::selection{background:var(--accent-pink); color:#1A1B2E;}
+
+  header{
+    padding:26px 20px 14px;
+    text-align:center;
+    position:relative;
+  }
+  .reset-corner{
+    position:absolute; top:18px; right:14px;
+    font-size:11px; padding:7px 12px;
+  }
+  .logo{
+    font-size:clamp(20px,5.4vw,32px);
+    letter-spacing:1px;
+    background:linear-gradient(90deg,var(--accent-pink),var(--accent-yellow) 45%,var(--accent-cyan));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    margin:0;
+  }
+  .tagline{color:var(--text-dim); font-size:12px; margin-top:4px;}
+
+  nav.tabs{
+    display:flex;
+    justify-content:center;
+    gap:6px;
+    margin:18px auto 0;
+    max-width:560px;
+    padding:6px;
+    background:var(--bg-panel);
+    border-radius:100px;
+    border:1px solid var(--border);
+    flex-wrap:wrap;
+  }
+  nav.tabs button{
+    flex:1;
+    min-width:70px;
+    border:none;
+    background:transparent;
+    color:var(--text-dim);
+    font-family:inherit;
+    font-weight:700;
+    font-size:12px;
+    padding:10px 4px;
+    border-radius:100px;
+    cursor:pointer;
+    transition:all .25s;
+    white-space:nowrap;
+  }
+  nav.tabs button.active{
+    background:linear-gradient(90deg,var(--accent-pink),var(--accent-purple));
+    color:#fff;
+    box-shadow:0 4px 14px rgba(255,92,138,.35);
+  }
+
+  main{max-width:780px; margin:0 auto; padding:22px 16px;}
+  section{display:none;}
+  section.active{display:block; animation:fadeIn .35s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  .panel{
+    background:var(--bg-panel);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:20px;
+    margin-bottom:18px;
+  }
+  h2.section-title{
+    font-family:'Yusei Magic',sans-serif;
+    font-size:17px;
+    margin:0 0 14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent-cyan);display:inline-block;}
+
+  select, input[type=text], input[type=number], input[type=url]{
+    background:var(--bg-panel-2);
+    border:1px solid var(--border);
+    color:var(--text-main);
+    padding:11px 13px;
+    border-radius:12px;
+    font-family:inherit;
+    font-size:14px;
+    width:100%;
+  }
+  select:focus, input:focus{outline:2px solid var(--accent-cyan);}
+  label{font-size:12px; color:var(--text-dim); display:block; margin-bottom:6px; font-weight:700;}
+
+  .btn{
+    border:none;
+    border-radius:100px;
+    font-family:inherit;
+    font-weight:700;
+    font-size:14px;
+    padding:12px 20px;
+    cursor:pointer;
+    transition:transform .15s, box-shadow .15s, opacity .15s;
+  }
+  .btn:active{transform:scale(.96);}
+  .btn-primary{background:linear-gradient(90deg,var(--accent-pink),var(--accent-purple)); color:#fff; box-shadow:0 6px 18px rgba(255,92,138,.3);}
+  .btn-secondary{background:var(--bg-panel-3); color:var(--text-main); border:1px solid var(--border);}
+  .btn-ghost{background:transparent; color:var(--accent-cyan); border:1px solid rgba(67,217,200,.4); padding:8px 14px; font-size:12px;}
+  .btn-danger{background:transparent; color:var(--accent-pink); border:1px solid rgba(255,92,138,.4); padding:8px 14px; font-size:12px;}
+  .btn:disabled{opacity:.4; cursor:not-allowed;}
+  .btn-x{background:#000; color:#fff; border:1px solid #333;}
+
+  /* Draw tab */
+  .draw-hero{
+    display:flex; flex-direction:column; align-items:center; gap:14px;
+    padding:6px 0 4px;
+  }
+  .machine-wrap{width:130px; height:130px; position:relative;}
+  .machine-wrap svg{width:100%; height:100%;}
+  .lever-spin{transform-origin:center; animation:none;}
+  .spinning .lever-spin{animation:spin .6s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .machine-glow{
+    position:absolute; inset:-20px; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,203,61,.35), transparent 70%);
+    opacity:0; transition:opacity .3s;
+  }
+  .spinning .machine-glow{opacity:1;}
+
+  .stat-bar{
+    display:flex; gap:10px; flex-wrap:wrap; justify-content:center;
+    background:var(--bg-panel-2); border:1px solid var(--border); border-radius:14px;
+    padding:12px 16px; width:100%; max-width:460px; font-size:12px; color:var(--text-dim);
+  }
+  .stat-bar b{color:var(--text-main); font-size:14px;}
+
+  .select-row{display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; width:100%; max-width:460px;}
+  .select-row > div{flex:1; min-width:150px;}
+
+  .draw-controls{display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; align-items:center; justify-content:center;}
+  .count-input{width:70px; text-align:center;}
+
+  .odds-preview{margin-top:14px; width:100%; max-width:460px;}
+  .odds-bar{display:flex; height:10px; border-radius:6px; overflow:hidden; border:1px solid var(--border);}
+  .odds-bar span{height:100%;}
+  .odds-legend{display:flex; flex-wrap:wrap; gap:8px 14px; margin-top:10px; font-size:12px; color:var(--text-dim);}
+  .odds-legend .chip{display:inline-flex; align-items:center; gap:5px;}
+  .odds-legend .sw{width:9px;height:9px;border-radius:3px;display:inline-block;}
+
+  /* Results */
+  .results-summary{font-size:13px; color:var(--text-dim); margin-bottom:4px;}
+  .results-summary b{color:var(--text-main);}
+  .results-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin-top:14px;}
+  .capsule-card{
+    background:var(--bg-panel-2);
+    border-radius:14px;
+    padding:14px;
+    border:1px solid var(--border);
+    opacity:0; transform:scale(.7) translateY(10px);
+    animation:popIn .45s cubic-bezier(.2,1.4,.4,1) forwards;
+    position:relative;
+    overflow:hidden;
+  }
+  .capsule-card.no-anim{opacity:1; transform:none; animation:none;}
+  @keyframes popIn{to{opacity:1; transform:scale(1) translateY(0);}}
+  .capsule-card .rarity-badge{
+    display:inline-block; font-size:11px; font-weight:900; padding:3px 9px; border-radius:100px; color:#14152A; margin-bottom:8px;
+  }
+  .capsule-card .item-name{font-weight:700; font-size:14px; line-height:1.4; margin-bottom:10px; word-break:break-word;}
+  .capsule-card .item-name .cnt{color:var(--text-dim); font-weight:400;}
+  .capsule-card .card-actions{display:flex; gap:6px; flex-wrap:wrap;}
+  .capsule-card .card-actions button{flex:1; font-size:11px; padding:7px 6px; white-space:nowrap;}
+  .capsule-card::before{
+    content:''; position:absolute; top:-40%; left:-10%; width:60%; height:60%;
+    background:rgba(255,255,255,.06); transform:rotate(20deg);
+  }
+
+  .results-bar{display:flex; justify-content:space-between; align-items:center; margin-top:4px; gap:10px; flex-wrap:wrap;}
+
+  .empty-hint{color:var(--text-dim); font-size:13px; text-align:center; padding:30px 10px;}
+
+  /* Item / drawer rows */
+  .item-row{
+    display:grid;
+    grid-template-columns:1fr 1fr 90px 90px 34px;
+    gap:8px;
+    margin-bottom:8px;
+    align-items:center;
+  }
+  .item-row .remove-item{
+    background:transparent; border:none; color:var(--accent-pink); font-size:18px; cursor:pointer; height:40px;
+  }
+  .item-row-head{
+    display:grid; grid-template-columns:1fr 1fr 90px 90px 34px; gap:8px;
+    font-size:11px; color:var(--text-dim); font-weight:700; margin-bottom:6px; padding:0 2px;
+  }
+  .sum-indicator{font-size:12px; margin-top:8px; color:var(--text-dim);}
+  .sum-indicator.ok{color:var(--accent-cyan);}
+  .sum-indicator.warn{color:var(--accent-yellow);}
+
+  .list-card{
+    background:var(--bg-panel-2); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:12px;
+  }
+  .list-card-head{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;}
+  .list-card-head h3{margin:0; font-size:16px; font-family:'Yusei Magic',sans-serif;}
+  .list-card-head .count-tag{font-size:12px; color:var(--text-dim);}
+  .list-card-actions{display:flex; gap:8px; margin-top:10px;}
+
+  .drawer-add-row{display:flex; gap:8px;}
+  .drawer-add-row input{flex:1;}
+  .drawer-chip{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--bg-panel-2); border:1px solid var(--border); border-radius:12px;
+    padding:10px 14px; margin-bottom:8px; font-size:14px;
+  }
+  .drawer-chip .pulls{color:var(--text-dim); font-size:12px;}
+
+  /* Collection */
+  .collection-toggle{display:flex; gap:8px; margin-bottom:14px;}
+  .collection-toggle button{flex:1;}
+  .collection-toggle button.active{background:linear-gradient(90deg,var(--accent-cyan),var(--accent-purple)); color:#0e0f22;}
+  .collection-toggle button:not(.active){background:var(--bg-panel-2); color:var(--text-dim); border:1px solid var(--border);}
+
+  .history-item{
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    padding:12px; border-bottom:1px solid var(--border); font-size:13px;
+  }
+  .history-item .h-left{display:flex; flex-direction:column; gap:2px;}
+  .history-item .h-time{color:var(--text-dim); font-size:11px;}
+
+  .subhead{font-size:13px; font-weight:700; color:var(--text-dim); margin:18px 0 10px; display:flex; align-items:center; gap:6px;}
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--bg-panel-3); color:var(--text-main); padding:12px 20px; border-radius:100px;
+    border:1px solid var(--border); font-size:13px; font-weight:700; opacity:0; pointer-events:none;
+    transition:all .3s; z-index:999; box-shadow:0 10px 30px rgba(0,0,0,.4);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(10,10,20,.7); display:none; align-items:center; justify-content:center; z-index:900; padding:16px;
+  }
+  .modal-backdrop.show{display:flex;}
+  .modal{
+    background:var(--bg-panel); border:1px solid var(--border); border-radius:18px; padding:22px; max-width:340px; width:100%; text-align:center;
+  }
+  .modal p{color:var(--text-dim); font-size:13px;}
+  .modal .modal-actions{display:flex; gap:10px; margin-top:16px;}
+  .modal .modal-actions button{flex:1;}
+
+  .field-full{margin-bottom:12px;}
+
+  @media(max-width:520px){
+    .item-row, .item-row-head{grid-template-columns:1fr 1fr 66px 66px 26px; font-size:12px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <button class="btn btn-danger reset-corner" id="resetBtn">🗑 結果リセット</button>
+  <p class="logo display">【俺くんガチャツールβ版】</p>
+  <p class="tagline">端末保存型。データはこの端末アカウントに保存されます。</p>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="draw">🎰 引く</button>
+    <button class="tab-btn" data-tab="drawers">👤 参加者</button>
+    <button class="tab-btn" data-tab="presets">🛠 プリセット</button>
+    <button class="tab-btn" data-tab="collection">📦 コレクション</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ===== DRAW TAB ===== -->
+  <section id="tab-draw" class="active">
+    <div class="panel">
+      <div class="draw-hero">
+        <div class="machine-wrap" id="machineWrap">
+          <div class="machine-glow"></div>
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="46" r="34" fill="#2E3162" stroke="#4A4E8C" stroke-width="3"/>
+            <circle cx="60" cy="46" r="34" fill="url(#capsuleGrad)" opacity="0.5"/>
+            <defs>
+              <radialGradient id="capsuleGrad" cx="35%" cy="30%">
+                <stop offset="0%" stop-color="#FF5C8A"/>
+                <stop offset="50%" stop-color="#9B7BFF"/>
+                <stop offset="100%" stop-color="#43D9C8"/>
+              </radialGradient>
+            </defs>
+            <circle cx="48" cy="34" r="6" fill="#FFCB3D"/>
+            <circle cx="70" cy="52" r="7" fill="#FF5C8A"/>
+            <circle cx="55" cy="58" r="5" fill="#43D9C8"/>
+            <rect x="40" y="80" width="40" height="26" rx="6" fill="#3A3D78" stroke="#4A4E8C" stroke-width="2"/>
+            <rect x="52" y="92" width="16" height="10" rx="2" fill="#14152A"/>
+            <g class="lever-spin" transform="translate(94,40)">
+              <rect x="-3" y="-16" width="6" height="16" rx="3" fill="#FFCB3D"/>
+              <circle cx="0" cy="-18" r="6" fill="#FF5C8A"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="stat-bar" id="globalStatBar"></div>
+
+        <div class="select-row">
+          <div>
+            <label>引く人</label>
+            <select id="drawerSelect"></select>
+          </div>
+          <div>
+            <label>回すガチャ</label>
+            <select id="gachaSelect"></select>
+          </div>
+        </div>
+
+        <div id="oddsPreview" class="odds-preview"></div>
+
+        <div class="draw-controls">
+          <button class="btn btn-primary" id="drawOneBtn">単発</button>
+          <button class="btn btn-secondary" id="drawTenBtn">10連</button>
+          <input type="number" class="count-input" id="drawCount" value="20" min="1" max="500">
+          <button class="btn btn-secondary" id="drawManyBtn">回連続で引く</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="resultsPanel" style="display:none;">
+      <div class="results-bar">
+        <div>
+          <h2 class="section-title" style="margin:0 0 4px;"><span class="dot"></span>今回の結果</h2>
+          <p class="results-summary" id="resultsSummaryText"></p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-x" id="postAllBtn">𝕏 まとめて投稿</button>
+        </div>
+      </div>
+      <div class="results-grid" id="resultsGrid"></div>
+    </div>
+
+    <div class="panel" id="noGachaHint">
+      <p class="empty-hint" id="noGachaHintText">ガチャと参加者がまだ登録されていません。「参加者」「プリセット」タブから登録しましょう。</p>
+    </div>
+  </section>
+
+  <!-- ===== DRAWERS TAB ===== -->
+  <section id="tab-drawers">
+    <div class="panel">
+      <h2 class="section-title"><span class="dot" style="background:var(--accent-purple);"></span>引く人を登録</h2>
+      <div class="drawer-add-row">
+        <input type="text" id="drawerNameInput" placeholder="名前を入力（例：田中）">
+        <button class="btn btn-primary" id="addDrawerBtn">＋ 登録</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2 class="section-title"><span class="dot" style="background:var(--accent-cyan);"></span>登録済みの参加者</h2>
+      <div id="drawerList"></div>
+    </div>
+  </section>
+
+  <!-- ===== PRESETS TAB ===== -->
+  <section id="tab-presets">
+    <div class="panel">
+      <h2 class="section-title"><span class="dot" style="background:var(--accent-yellow);"></span>登録済みのガチャ</h2>
+      <div id="gachaList"></div>
+      <button class="btn btn-primary" id="newGachaBtn" style="width:100%; margin-top:8px;">＋ 新しいガチャを作成</button>
+    </div>
+
+    <div class="panel" id="editorPanel" style="display:none;">
+      <h2 class="section-title"><span class="dot" style="background:var(--accent-cyan);"></span><span id="editorTitle">ガチャを作成</span></h2>
+
+      <div class="field-full">
+        <label>ガチャ名</label>
+        <input type="text" id="gachaNameInput" placeholder="例：夏祭り限定ガチャ">
+      </div>
+
+      <div class="item-row-head">
+        <span>景品名</span><span>景品URL</span><span>レアリティ</span><span>確率(%)</span><span></span>
+      </div>
+      <div id="itemRows"></div>
+      <button class="btn btn-ghost" id="addItemBtn" style="margin-top:6px;">＋ 景品を追加</button>
+      <p class="sum-indicator" id="sumIndicator"></p>
+
+      <div style="display:flex; gap:10px; margin-top:20px;">
+        <button class="btn btn-primary" id="saveGachaBtn">保存する</button>
+        <button class="btn btn-secondary" id="cancelEditBtn">キャンセル</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== COLLECTION TAB ===== -->
+  <section id="tab-collection">
+    <div class="panel">
+      <h2 class="section-title"><span class="dot" style="background:var(--accent-purple);"></span>集めた景品</h2>
+      <div class="collection-toggle">
+        <button class="active" id="viewTotalBtn">総合履歴</button>
+        <button id="viewIndividualBtn">個別履歴</button>
+      </div>
+
+      <div id="individualPicker" style="display:none; margin-bottom:14px;">
+        <label>参加者を選択</label>
+        <select id="individualDrawerSelect"></select>
+      </div>
+
+      <div class="stat-bar" id="collectionStatBar" style="max-width:none; justify-content:flex-start; margin-bottom:16px;"></div>
+
+      <p class="subhead"><span class="dot" style="background:var(--accent-cyan);"></span>コレクション（重複なし）</p>
+      <div id="collectionGrid" class="results-grid"></div>
+
+      <p class="subhead"><span class="dot" style="background:var(--accent-yellow);"></span>引いた履歴</p>
+      <div id="historyList"></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal">
+    <p class="display" style="color:var(--text-main); font-size:16px; margin-bottom:6px;" id="confirmTitle">確認</p>
+    <p id="confirmBody">本当によろしいですか？</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="confirmCancel">キャンセル</button>
+      <button class="btn btn-danger" id="confirmOk" style="background:var(--accent-pink); color:#fff;">削除する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const RARITY_COLORS = {
+    'LR':'#FF3B3B',
+    'UR':'#FFD23F',
+    'SSR':'#B565FF',
+    'SR':'#4C8EFF',
+    'R':'#43D9C8',
+    'N':'#8E8CAA',
+    'はずれ':'#5A5C7A'
+  };
+  const RARITY_OPTIONS = ['LR','UR','SSR','SR','R','N','はずれ'];
+  function colorForRarity(r){ return RARITY_COLORS[r] || '#8E8CAA'; }
+
+  let state = {
+    gachas: [],          // {id,name,items:[{id,name,url,rarity,weight}]}
+    drawers: [],         // {id,name}
+    inventoryTotal: {},  // itemId -> {count,itemName,url,rarity,gachaName}
+    inventoryByDrawer: {}, // drawerId -> { itemId -> {count,itemName,url,rarity,gachaName} }
+    history: [],         // {ts,gachaId,gachaName,drawerId,drawerName,results:[{itemId,name,url,rarity}]}
+    totalPulls: 0,
+    drawerTotals: {},    // drawerId -> {name, pulls}
+    lastGachaId: null,
+    lastDrawerId: null
+  };
+
+  let editingGachaId = null;
+  let confirmCb = null;
+  let currentResults = [];
+  let currentDrawerName = '';
+  let currentGachaName = '';
+
+  function uid(){ return 'id_' + Math.random().toString(36).slice(2,10) + Date.now().toString(36); }
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // ---------- storage ----------
+  async function loadState(){
+    try{ const g = await window.storage.get('gachas', false); if(g) state.gachas = JSON.parse(g.value); }catch(e){}
+    try{ const d = await window.storage.get('drawers', false); if(d) state.drawers = JSON.parse(d.value); }catch(e){}
+    try{
+      const c = await window.storage.get('collectionData', false);
+      if(c){
+        const cd = JSON.parse(c.value);
+        state.inventoryTotal = cd.inventoryTotal || {};
+        state.inventoryByDrawer = cd.inventoryByDrawer || {};
+        state.history = cd.history || [];
+        state.totalPulls = cd.totalPulls || 0;
+        state.drawerTotals = cd.drawerTotals || {};
+      }
+    }catch(e){}
+    try{
+      const l = await window.storage.get('lastSelections', false);
+      if(l){ const ls = JSON.parse(l.value); state.lastGachaId = ls.lastGachaId; state.lastDrawerId = ls.lastDrawerId; }
+    }catch(e){}
+  }
+  async function saveGachas(){ try{ await window.storage.set('gachas', JSON.stringify(state.gachas), false); }catch(e){ showToast('保存に失敗しました'); } }
+  async function saveDrawers(){ try{ await window.storage.set('drawers', JSON.stringify(state.drawers), false); }catch(e){ showToast('保存に失敗しました'); } }
+  async function saveCollectionData(){
+    const payload = {
+      inventoryTotal: state.inventoryTotal,
+      inventoryByDrawer: state.inventoryByDrawer,
+      history: state.history.slice(-500),
+      totalPulls: state.totalPulls,
+      drawerTotals: state.drawerTotals
+    };
+    try{ await window.storage.set('collectionData', JSON.stringify(payload), false); }catch(e){ showToast('保存に失敗しました'); }
+  }
+  async function saveLastSelections(){
+    try{ await window.storage.set('lastSelections', JSON.stringify({lastGachaId: state.lastGachaId, lastDrawerId: state.lastDrawerId}), false); }catch(e){}
+  }
+
+  // ---------- toast ----------
+  let toastTimer;
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+  }
+
+  // ---------- confirm modal ----------
+  function confirmAction(title, body, onOk, okLabel){
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmBody').textContent = body;
+    document.getElementById('confirmOk').textContent = okLabel || '削除する';
+    document.getElementById('confirmModal').classList.add('show');
+    confirmCb = onOk;
+  }
+  document.getElementById('confirmCancel').onclick = ()=>{ document.getElementById('confirmModal').classList.remove('show'); confirmCb=null; };
+  document.getElementById('confirmOk').onclick = ()=>{ document.getElementById('confirmModal').classList.remove('show'); if(confirmCb) confirmCb(); confirmCb=null; };
+
+  // ---------- reset ----------
+  document.getElementById('resetBtn').onclick = ()=>{
+    confirmAction(
+      '結果をリセット',
+      '引いた履歴・コレクション・総計を削除します。ガチャのプリセットと参加者リストはそのまま残ります。新しい企画で結果だけやり直したいときに使ってください。この操作は取り消せません。',
+      async ()=>{
+        state.inventoryTotal = {};
+        state.inventoryByDrawer = {};
+        state.history = [];
+        state.totalPulls = 0;
+        state.drawerTotals = {};
+        currentResults = [];
+        document.getElementById('resultsPanel').style.display='none';
+        await saveCollectionData();
+        renderDrawerList(); renderDrawTab(); renderCollection();
+        showToast('結果をリセットしました');
+      },
+      'リセットする'
+    );
+  };
+
+  // ---------- tabs ----------
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.onclick = ()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('main > section').forEach(s=>s.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+      if(btn.dataset.tab === 'collection') renderCollection();
+      if(btn.dataset.tab === 'draw') renderDrawTab();
+      if(btn.dataset.tab === 'drawers') renderDrawerList();
+    };
+  });
+
+  // ---------- copy / twitter helpers ----------
+  function copyText(text){
+    navigator.clipboard?.writeText(text).then(()=>showToast('URLをコピーしました')).catch(()=>{
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      showToast('URLをコピーしました');
+    });
+  }
+  function postToX(text, url){
+    let intent = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
+    if(url) intent += '&url=' + encodeURIComponent(url);
+    window.open(intent, '_blank', 'noopener,noreferrer');
+  }
+  function rarityBadge(rarity){
+    if(!rarity) return '';
+    return `<span class="rarity-badge" style="background:${colorForRarity(rarity)}">${escapeHtml(rarity)}</span>`;
+  }
+
+  // ================= DRAWERS TAB =================
+  function renderDrawerList(){
+    populateDrawerSelects();
+    const list = document.getElementById('drawerList');
+    if(state.drawers.length===0){
+      list.innerHTML = '<p class="empty-hint">まだ参加者がいません。上のフォームから登録してください。</p>';
+      return;
+    }
+    list.innerHTML = '';
+    state.drawers.forEach(d=>{
+      const pulls = (state.drawerTotals[d.id] && state.drawerTotals[d.id].pulls) || 0;
+      const row = document.createElement('div');
+      row.className = 'drawer-chip';
+      row.innerHTML = `
+        <span>👤 ${escapeHtml(d.name)} <span class="pulls">（${pulls}回引いた）</span></span>
+        <button class="btn btn-danger del-drawer">削除</button>
+      `;
+      row.querySelector('.del-drawer').onclick = ()=>{
+        confirmAction('参加者を削除', `「${d.name}」を参加者リストから削除します。過去の履歴は残ります。`, async ()=>{
+          state.drawers = state.drawers.filter(x=>x.id!==d.id);
+          await saveDrawers();
+          renderDrawerList();
+          renderDrawTab();
+        });
+      };
+      list.appendChild(row);
+    });
+  }
+  document.getElementById('addDrawerBtn').onclick = async ()=>{
+    const input = document.getElementById('drawerNameInput');
+    const name = input.value.trim();
+    if(!name){ showToast('名前を入力してください'); return; }
+    state.drawers.push({id: uid(), name});
+    await saveDrawers();
+    input.value = '';
+    renderDrawerList();
+    renderDrawTab();
+    showToast('登録しました');
+  };
+
+  function populateDrawerSelects(){
+    const sel = document.getElementById('drawerSelect');
+    sel.innerHTML = '';
+    state.drawers.forEach(d=>{
+      const opt = document.createElement('option');
+      opt.value = d.id; opt.textContent = d.name;
+      sel.appendChild(opt);
+    });
+    if(state.lastDrawerId && state.drawers.some(d=>d.id===state.lastDrawerId)){
+      sel.value = state.lastDrawerId;
+    }
+  }
+  document.getElementById('drawerSelect').onchange = (e)=>{ state.lastDrawerId = e.target.value; saveLastSelections(); };
+
+  // ================= DRAW TAB =================
+  function populateGachaSelect(){
+    const sel = document.getElementById('gachaSelect');
+    sel.innerHTML = '';
+    state.gachas.forEach(g=>{
+      const opt = document.createElement('option');
+      opt.value = g.id; opt.textContent = g.name + `（${g.items.length}種）`;
+      sel.appendChild(opt);
+    });
+    if(state.lastGachaId && state.gachas.some(g=>g.id===state.lastGachaId)){
+      sel.value = state.lastGachaId;
+    }
+  }
+  document.getElementById('gachaSelect').onchange = (e)=>{
+    state.lastGachaId = e.target.value;
+    saveLastSelections();
+    renderOddsPreview();
+  };
+
+  function getCurrentGacha(){
+    const id = document.getElementById('gachaSelect').value;
+    return state.gachas.find(g=>g.id===id);
+  }
+  function getCurrentDrawer(){
+    const id = document.getElementById('drawerSelect').value;
+    return state.drawers.find(d=>d.id===id);
+  }
+
+  function renderOddsPreview(){
+    const box = document.getElementById('oddsPreview');
+    const g = getCurrentGacha();
+    if(!g || g.items.length===0){ box.innerHTML=''; return; }
+    const total = g.items.reduce((s,i)=>s + (Number(i.weight)||0), 0) || 1;
+    let bar = '<div class="odds-bar">';
+    let legend = '<div class="odds-legend">';
+    g.items.forEach(it=>{
+      const pct = ((Number(it.weight)||0)/total*100);
+      const c = colorForRarity(it.rarity);
+      bar += `<span style="width:${pct}%; background:${c}"></span>`;
+      legend += `<span class="chip"><span class="sw" style="background:${c}"></span>${escapeHtml(it.name)}（${pct.toFixed(1)}%）</span>`;
+    });
+    bar += '</div>'; legend += '</div>';
+    box.innerHTML = bar + legend;
+  }
+
+  function renderGlobalStatBar(){
+    const bar = document.getElementById('globalStatBar');
+    const uniqueTypes = Object.keys(state.inventoryTotal).length;
+    bar.innerHTML = `
+      <span>総引き回数<br><b>${state.totalPulls}回</b></span>
+      <span>参加者数<br><b>${state.drawers.length}人</b></span>
+      <span>排出済み種類<br><b>${uniqueTypes}種</b></span>
+    `;
+  }
+
+  function renderDrawTab(){
+    populateGachaSelect();
+    populateDrawerSelects();
+    renderGlobalStatBar();
+    const hasGacha = state.gachas.length > 0;
+    const hasDrawer = state.drawers.length > 0;
+    const ready = hasGacha && hasDrawer;
+    document.getElementById('noGachaHint').style.display = ready ? 'none' : 'block';
+    if(!ready){
+      let msg = 'まだ準備ができていません。';
+      if(!hasDrawer) msg = '「参加者」タブから引く人を登録してください。';
+      if(!hasGacha) msg = '「プリセット」タブからガチャを作成してください。';
+      if(!hasDrawer && !hasGacha) msg = 'ガチャと参加者がまだ登録されていません。「参加者」「プリセット」タブから登録しましょう。';
+      document.getElementById('noGachaHintText').textContent = msg;
+    }
+    document.querySelector('.draw-hero').style.opacity = ready ? '1' : '.35';
+    document.getElementById('drawOneBtn').disabled = !ready;
+    document.getElementById('drawTenBtn').disabled = !ready;
+    document.getElementById('drawManyBtn').disabled = !ready;
+    renderOddsPreview();
+  }
+
+  function weightedPick(items){
+    const total = items.reduce((s,i)=>s + (Number(i.weight)||0), 0);
+    if(total <= 0) return items[Math.floor(Math.random()*items.length)];
+    let r = Math.random() * total;
+    for(const it of items){
+      r -= (Number(it.weight)||0);
+      if(r <= 0) return it;
+    }
+    return items[items.length-1];
+  }
+
+  async function doDraw(n){
+    const g = getCurrentGacha();
+    const drawer = getCurrentDrawer();
+    if(!g || g.items.length===0){ showToast('ガチャに景品を登録してください'); return; }
+    if(!drawer){ showToast('引く人を選択してください'); return; }
+
+    const machine = document.getElementById('machineWrap');
+    machine.classList.add('spinning');
+    document.getElementById('drawOneBtn').disabled = true;
+    document.getElementById('drawTenBtn').disabled = true;
+    document.getElementById('drawManyBtn').disabled = true;
+
+    await new Promise(r=>setTimeout(r, 550));
+    machine.classList.remove('spinning');
+
+    const results = [];
+    for(let i=0;i<n;i++){
+      const picked = weightedPick(g.items);
+      const rec = {itemId: picked.id, name: picked.name, url: picked.url, rarity: picked.rarity};
+      results.push(rec);
+
+      if(!state.inventoryTotal[picked.id]) state.inventoryTotal[picked.id] = {count:0, itemName:picked.name, url:picked.url, rarity:picked.rarity, gachaName:g.name};
+      state.inventoryTotal[picked.id].count += 1;
+
+      if(!state.inventoryByDrawer[drawer.id]) state.inventoryByDrawer[drawer.id] = {};
+      if(!state.inventoryByDrawer[drawer.id][picked.id]) state.inventoryByDrawer[drawer.id][picked.id] = {count:0, itemName:picked.name, url:picked.url, rarity:picked.rarity, gachaName:g.name};
+      state.inventoryByDrawer[drawer.id][picked.id].count += 1;
+    }
+
+    state.totalPulls += n;
+    if(!state.drawerTotals[drawer.id]) state.drawerTotals[drawer.id] = {name:drawer.name, pulls:0};
+    state.drawerTotals[drawer.id].name = drawer.name;
+    state.drawerTotals[drawer.id].pulls += n;
+
+    state.history.push({ts: Date.now(), gachaId:g.id, gachaName:g.name, drawerId:drawer.id, drawerName:drawer.name, results});
+
+    currentResults = results;
+    currentDrawerName = drawer.name;
+    currentGachaName = g.name;
+
+    await saveCollectionData();
+    renderResults();
+    renderGlobalStatBar();
+
+    document.getElementById('drawOneBtn').disabled = false;
+    document.getElementById('drawTenBtn').disabled = false;
+    document.getElementById('drawManyBtn').disabled = false;
+  }
+
+  function groupCounts(results){
+    const map = {};
+    results.forEach(r=>{
+      if(!map[r.itemId]) map[r.itemId] = {...r, count:0};
+      map[r.itemId].count += 1;
+    });
+    return Object.values(map).sort((a,b)=>b.count-a.count);
+  }
+
+  function makeResultCard(name, url, rarity, count, animIndex){
+    const card = document.createElement('div');
+    card.className = 'capsule-card' + (animIndex===null ? ' no-anim' : '');
+    if(animIndex!==null) card.style.animationDelay = (animIndex*0.05)+'s';
+    card.innerHTML = `
+      ${rarityBadge(rarity)}
+      <div class="item-name">${escapeHtml(name)}${count>1 ? ` <span class="cnt">×${count}</span>` : ''}</div>
+      <div class="card-actions">
+        ${url ? `<button class="btn btn-secondary copy-btn">URLコピー</button>` : ''}
+        <button class="btn btn-x post-btn">𝕏 投稿</button>
+      </div>
+    `;
+    if(url) card.querySelector('.copy-btn').onclick = ()=>copyText(url);
+    card.querySelector('.post-btn').onclick = ()=>{
+      postToX(`【${currentGachaName}】「${name}」${rarity ? '('+rarity+')' : ''}${count>1?'を'+count+'個':''}が当たった！ #ガチャ`, url || '');
+    };
+    return card;
+  }
+
+  function renderResults(){
+    const panel = document.getElementById('resultsPanel');
+    panel.style.display = 'block';
+    document.getElementById('resultsSummaryText').innerHTML =
+      `<b>${escapeHtml(currentDrawerName)}</b> さんが『${escapeHtml(currentGachaName)}』を <b>${currentResults.length}連</b> 引きました`;
+
+    const grid = document.getElementById('resultsGrid');
+    grid.innerHTML = '';
+
+    if(currentResults.length >= 50){
+      // 50連以上はまとめて集計表示
+      groupCounts(currentResults).forEach(r=>{
+        grid.appendChild(makeResultCard(r.name, r.url, r.rarity, r.count, null));
+      });
+    } else {
+      currentResults.forEach((r, idx)=>{
+        grid.appendChild(makeResultCard(r.name, r.url, r.rarity, 1, idx));
+      });
+    }
+    panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+
+  document.getElementById('drawOneBtn').onclick = ()=>doDraw(1);
+  document.getElementById('drawTenBtn').onclick = ()=>doDraw(10);
+  document.getElementById('drawManyBtn').onclick = ()=>{
+    let n = parseInt(document.getElementById('drawCount').value, 10) || 1;
+    n = Math.max(1, Math.min(500, n));
+    doDraw(n);
+  };
+  document.getElementById('postAllBtn').onclick = ()=>{
+    if(currentResults.length===0) return;
+    const grouped = groupCounts(currentResults);
+    const names = grouped.map(r=> r.count>1 ? `${r.name}×${r.count}` : r.name).join('、');
+    postToX(`【${currentGachaName}】${currentDrawerName}さんが${currentResults.length}連引いた結果 → ${names} #ガチャ`, '');
+  };
+
+  // ================= PRESETS TAB =================
+  function renderGachaList(){
+    const list = document.getElementById('gachaList');
+    if(state.gachas.length===0){
+      list.innerHTML = '<p class="empty-hint">まだガチャがありません。下のボタンから作成してください。</p>';
+      return;
+    }
+    list.innerHTML = '';
+    state.gachas.forEach(g=>{
+      const card = document.createElement('div');
+      card.className = 'list-card';
+      card.innerHTML = `
+        <div class="list-card-head">
+          <h3 class="display">${escapeHtml(g.name)}</h3>
+          <span class="count-tag">景品 ${g.items.length} 種</span>
+        </div>
+        <div class="list-card-actions">
+          <button class="btn btn-ghost edit-btn">編集する</button>
+          <button class="btn btn-danger delete-btn">削除</button>
+        </div>
+      `;
+      card.querySelector('.edit-btn').onclick = ()=>openEditor(g.id);
+      card.querySelector('.delete-btn').onclick = ()=>{
+        confirmAction('ガチャを削除', `「${g.name}」を削除します。この操作は取り消せません。`, async ()=>{
+          state.gachas = state.gachas.filter(x=>x.id!==g.id);
+          await saveGachas();
+          renderGachaList();
+          renderDrawTab();
+          showToast('削除しました');
+        });
+      };
+      list.appendChild(card);
+    });
+  }
+
+  function rarityOptionsHtml(selected){
+    let html = `<option value="">未設定</option>`;
+    RARITY_OPTIONS.forEach(r=>{
+      html += `<option value="${r}" ${r===selected?'selected':''}>${r}</option>`;
+    });
+    return html;
+  }
+
+  function makeItemRow(item){
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    const it = item || {id: uid(), name:'', url:'', rarity:'', weight:10};
+    row.dataset.id = it.id;
+    row.innerHTML = `
+      <input type="text" class="i-name" placeholder="景品名" value="${escapeHtml(it.name)}">
+      <input type="url" class="i-url" placeholder="https://..." value="${escapeHtml(it.url||'')}">
+      <select class="i-rarity">${rarityOptionsHtml(it.rarity)}</select>
+      <input type="number" class="i-weight" placeholder="%" min="0" step="0.1" value="${it.weight}">
+      <button class="remove-item" title="削除">✕</button>
+    `;
+    row.querySelector('.remove-item').onclick = ()=>{ row.remove(); updateSumIndicator(); };
+    row.querySelector('.i-weight').addEventListener('input', updateSumIndicator);
+    return row;
+  }
+
+  function updateSumIndicator(){
+    const rows = [...document.getElementById('itemRows').children];
+    const sum = rows.reduce((s,row)=> s + (Number(row.querySelector('.i-weight').value) || 0), 0);
+    const el = document.getElementById('sumIndicator');
+    el.textContent = `合計確率：${sum.toFixed(1)}%${Math.abs(sum-100)<0.05 ? '' : '（100%でなくても登録できますが、100%にすると分かりやすいです）'}`;
+    el.className = 'sum-indicator ' + (Math.abs(sum-100)<0.05 ? 'ok' : 'warn');
+  }
+
+  function openEditor(gachaId){
+    editingGachaId = gachaId || null;
+    const g = gachaId ? state.gachas.find(x=>x.id===gachaId) : null;
+    document.getElementById('editorTitle').textContent = g ? 'ガチャを編集' : 'ガチャを作成';
+    document.getElementById('gachaNameInput').value = g ? g.name : '';
+    const rows = document.getElementById('itemRows');
+    rows.innerHTML = '';
+    if(g && g.items.length){
+      g.items.forEach(it=> rows.appendChild(makeItemRow(it)));
+    } else {
+      rows.appendChild(makeItemRow());
+      rows.appendChild(makeItemRow());
+    }
+    updateSumIndicator();
+    document.getElementById('editorPanel').style.display = 'block';
+    document.getElementById('editorPanel').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  document.getElementById('newGachaBtn').onclick = ()=>openEditor(null);
+  document.getElementById('addItemBtn').onclick = ()=>{
+    document.getElementById('itemRows').appendChild(makeItemRow());
+    updateSumIndicator();
+  };
+  document.getElementById('cancelEditBtn').onclick = ()=>{
+    document.getElementById('editorPanel').style.display = 'none';
+    editingGachaId = null;
+  };
+
+  document.getElementById('saveGachaBtn').onclick = async ()=>{
+    const name = document.getElementById('gachaNameInput').value.trim();
+    if(!name){ showToast('ガチャ名を入力してください'); return; }
+    const rows = [...document.getElementById('itemRows').children];
+    const items = rows.map(row=>({
+      id: row.dataset.id,
+      name: row.querySelector('.i-name').value.trim(),
+      url: row.querySelector('.i-url').value.trim(),
+      rarity: row.querySelector('.i-rarity').value,
+      weight: Math.max(0, Number(row.querySelector('.i-weight').value) || 0)
+    })).filter(it=>it.name);
+
+    if(items.length===0){ showToast('景品を1つ以上登録してください'); return; }
+
+    if(editingGachaId){
+      const g = state.gachas.find(x=>x.id===editingGachaId);
+      g.name = name; g.items = items;
+    } else {
+      state.gachas.push({id: uid(), name, items});
+    }
+    await saveGachas();
+    document.getElementById('editorPanel').style.display = 'none';
+    editingGachaId = null;
+    renderGachaList();
+    renderDrawTab();
+    showToast('保存しました');
+  };
+
+  // ================= COLLECTION TAB =================
+  let collectionScope = 'total'; // 'total' | 'individual'
+
+  document.getElementById('viewTotalBtn').onclick = ()=>{ collectionScope='total'; renderCollection(); };
+  document.getElementById('viewIndividualBtn').onclick = ()=>{ collectionScope='individual'; renderCollection(); };
+  document.getElementById('individualDrawerSelect').onchange = renderCollection;
+
+  function populateIndividualSelect(){
+    const sel = document.getElementById('individualDrawerSelect');
+    const prev = sel.value;
+    sel.innerHTML = '';
+    // include everyone who ever drew, even if later removed from the roster
+    const ids = Object.keys(state.drawerTotals);
+    if(ids.length===0){
+      sel.innerHTML = '<option value="">（まだ誰も引いていません）</option>';
+      return;
+    }
+    ids.forEach(id=>{
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = `${state.drawerTotals[id].name}（${state.drawerTotals[id].pulls}回）`;
+      sel.appendChild(opt);
+    });
+    if(ids.includes(prev)) sel.value = prev;
+  }
+
+  function renderCollection(){
+    document.getElementById('viewTotalBtn').classList.toggle('active', collectionScope==='total');
+    document.getElementById('viewIndividualBtn').classList.toggle('active', collectionScope==='individual');
+    document.getElementById('individualPicker').style.display = collectionScope==='individual' ? 'block' : 'none';
+
+    let inventory, statHtml, historyFiltered, scopeLabel;
+
+    if(collectionScope==='total'){
+      inventory = state.inventoryTotal;
+      const uniqueTypes = Object.keys(inventory).length;
+      statHtml = `<span>総引き回数<br><b>${state.totalPulls}回</b></span><span>参加者数<br><b>${state.drawers.length}人</b></span><span>排出済み種類<br><b>${uniqueTypes}種</b></span>`;
+      historyFiltered = state.history;
+      scopeLabel = '全員';
+    } else {
+      populateIndividualSelect();
+      const id = document.getElementById('individualDrawerSelect').value;
+      inventory = (state.inventoryByDrawer[id]) || {};
+      const pulls = (state.drawerTotals[id] && state.drawerTotals[id].pulls) || 0;
+      const uniqueTypes = Object.keys(inventory).length;
+      statHtml = `<span>引いた回数<br><b>${pulls}回</b></span><span>排出済み種類<br><b>${uniqueTypes}種</b></span>`;
+      historyFiltered = state.history.filter(h=>h.drawerId===id);
+      scopeLabel = (state.drawerTotals[id] && state.drawerTotals[id].name) || '-';
+    }
+    document.getElementById('collectionStatBar').innerHTML = statHtml;
+
+    // collection grid
+    const grid = document.getElementById('collectionGrid');
+    const keys = Object.keys(inventory);
+    if(keys.length===0){
+      grid.innerHTML = '<p class="empty-hint">まだ何も引いていません。</p>';
+    } else {
+      grid.innerHTML = '';
+      keys.sort((a,b)=> inventory[b].count - inventory[a].count).forEach(id=>{
+        const it = inventory[id];
+        const card = makeResultCard(it.itemName, it.url, it.rarity, it.count, null);
+        // override post text to include scope
+        const postBtn = card.querySelector('.post-btn');
+        postBtn.onclick = ()=>{
+          postToX(`【${it.gachaName}】${scopeLabel==='全員' ? '' : scopeLabel+'さんが'}「${it.itemName}」${it.rarity?'('+it.rarity+')':''}を${it.count}個ゲット！ #ガチャ`, it.url || '');
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    // history list
+    const list = document.getElementById('historyList');
+    if(historyFiltered.length===0){
+      list.innerHTML = '<p class="empty-hint">履歴はまだありません。</p>';
+      return;
+    }
+    list.innerHTML = '';
+    [...historyFiltered].reverse().forEach(h=>{
+      const d = new Date(h.ts);
+      const timeStr = d.toLocaleString('ja-JP', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'});
+      const grouped = groupCounts(h.results);
+      const names = grouped.map(r=> r.count>1 ? `${r.name}×${r.count}` : r.name).join('、');
+      const row = document.createElement('div');
+      row.className = 'history-item';
+      row.innerHTML = `
+        <div class="h-left">
+          <span><strong>${escapeHtml(h.drawerName)}</strong> が「${escapeHtml(h.gachaName)}」を${h.results.length}連</span>
+          <span>${escapeHtml(names)}</span>
+          <span class="h-time">${timeStr}</span>
+        </div>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  // ---------- init ----------
+  (async function init(){
+    await loadState();
+    renderGachaList();
+    renderDrawerList();
+    renderDrawTab();
+    renderCollection();
+  })();
+
+})();
+</script>
+</body>
+</html>
